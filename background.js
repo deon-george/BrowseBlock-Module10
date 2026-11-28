@@ -1,7 +1,7 @@
-// Extension Abuse Analyzer - Background Service Worker
+// Extension Abuse Analyzer - Firefox Background Script
 // Provides analysis utilities and handles extension lifecycle
 
-chrome.runtime.onInstalled.addListener((details) => {
+browser.runtime.onInstalled.addListener((details) => {
     console.log('Extension Abuse Analyzer installed:', details.reason);
     
     if (details.reason === 'install') {
@@ -10,20 +10,16 @@ chrome.runtime.onInstalled.addListener((details) => {
     }
 });
 
-chrome.runtime.onStartup.addListener(() => {
+browser.runtime.onStartup.addListener(() => {
     console.log('Extension Abuse Analyzer started');
 });
 
 // Optional: Expose messaging API for future extensions
-chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
-    if (request.action === 'getExtensionInfo' && request.extensionId) {
-        chrome.management.get(request.extensionId, (extensionInfo) => {
-            if (chrome.runtime.lastError) {
-                sendResponse({ error: chrome.runtime.lastError.message });
-                return;
-            }
-            sendResponse({ extension: extensionInfo });
-        });
-        return true; // Keep message channel open for async response
+browser.runtime.onMessage.addListener((request) => {
+    if (request?.action === 'getExtensionInfo' && request.extensionId) {
+        return browser.management.get(request.extensionId).then(
+            extension => ({ extension }),
+            error => ({ error: error.message })
+        );
     }
 });
