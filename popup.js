@@ -1,5 +1,5 @@
 // Extension Abuse Analyzer - Popup Script
-// Stage 1: Retrieve installed extension metadata using Firefox's browser.management API
+// Stage 1: Retrieve installed extensions metadata using chrome.management API
 // Stage 2: Analyze permissions and risk assessment
 
 document.addEventListener('DOMContentLoaded', function() {
@@ -50,16 +50,7 @@ document.addEventListener('DOMContentLoaded', function() {
         'http://*/*',
         'https://*/*'
     ];
-    const RISK_ORDER = { high: 3, medium: 2, low: 1, unrated: 0 };
-    const DEFAULT_ICON = 'icons/icon48.png';
     
-    // Fallback icon via delegated listener (CSP prohibits inline onerror)
-    extensionsListDiv.addEventListener('error', function(e) {
-        if (e.target.classList?.contains('extension-icon') && e.target.getAttribute('src') !== DEFAULT_ICON) {
-            e.target.src = DEFAULT_ICON;
-        }
-    }, true);
-
     scanBtn.addEventListener('click', scanExtensions);
     refreshBtn.addEventListener('click', scanExtensions);
     riskFilter.addEventListener('change', filterExtensions);
@@ -71,15 +62,19 @@ document.addEventListener('DOMContentLoaded', function() {
         
         try {
             // Stage 1: Retrieve all installed extensions
-            const extensions = await browser.management.getAll();
+            const extensions = await chrome.management.getAll();
             
-            // Include other extensions and omit themes.
+            // Filter out the analyzer itself and system apps
             allExtensions = extensions
-                .filter(ext => ext.type === 'extension' && ext.id !== browser.runtime.id)
+                .filter(ext => ext.id !== chrome.runtime.id)
+                .filter(ext => ext.type !== 'theme')
                 .map(analyzeExtension);
             
             // Sort by risk level (high to low)
-            allExtensions.sort((a, b) => RISK_ORDER[b.riskLevel] - RISK_ORDER[a.riskLevel]);
+            allExtensions.sort((a, b) => {
+                const riskOrder = { high: 3, medium: 2, low: 1 };
+                return riskOrder[b.riskLevel] - riskOrder[a.riskLevel];
+            });
             
             displaySummary(allExtensions);
             displayExtensions(allExtensions);
@@ -98,15 +93,8 @@ document.addEventListener('DOMContentLoaded', function() {
     }
     
     function analyzeExtension(extension) {
-        const { permissions, hostPermissions } = extension;
-        // Firefox can omit permission metadata, for example when an add-on is disabled.
-        if (!Array.isArray(permissions) || !Array.isArray(hostPermissions)) {
-            return {
-                ...extension,
-                riskLevel: 'unrated',
-                riskFactors: ['Firefox did not provide complete permission details for this extension.']
-            };
-        }
+        const permissions = extension.permissions || [];
+        const hostPermissions = extension.hostPermissions || [];
         const allPerms = [...permissions, ...hostPermissions];
         
         let riskScore = 0;
@@ -188,7 +176,6 @@ document.addEventListener('DOMContentLoaded', function() {
         document.getElementById('highRiskCount').textContent = highRisk;
         document.getElementById('mediumRiskCount').textContent = mediumRisk;
         document.getElementById('lowRiskCount').textContent = lowRisk;
-        document.getElementById('unratedCount').textContent = total - highRisk - mediumRisk - lowRisk;
     }
     
     function displayExtensions(extensions) {
@@ -210,10 +197,9 @@ document.addEventListener('DOMContentLoaded', function() {
     }
     
     function createExtensionCard(extension) {
-        // A relative icon path belongs to the inspected add-on, not this popup.
-        const extensionIcon = extension.icons?.at(-1)?.url;
-        const iconUrl = extensionIcon?.startsWith('moz-extension://') ? extensionIcon : DEFAULT_ICON;
-        const riskLabel = extension.riskLevel === 'unrated' ? 'UNRATED' : `${extension.riskLevel.toUpperCase()} RISK`;
+        const iconUrl = extension.icons && extension.icons.length > 0
+            ? extension.icons[extension.icons.length - 1].url
+            : 'icons/icon48.png';
         
         const enabledStatus = extension.enabled ? 'Enabled' : 'Disabled';
         const enabledClass = extension.enabled ? 'enabled' : 'disabled';
@@ -237,11 +223,11 @@ document.addEventListener('DOMContentLoaded', function() {
         return `
             <div class="extension-card ${extension.riskLevel}-border">
                 <div class="extension-header">
-                    <img src="${escapeHtml(iconUrl)}" alt="${escapeHtml(extension.name)}" class="extension-icon">
+                    <img src="${escapeHtml(iconUrl)}" alt="${escapeHtml(extension.name)}" class="extension-icon" onerror="this.src='icons/icon48.png'">
                     <div class="extension-info">
                         <h3 class="extension-name">${escapeHtml(extension.name)}</h3>
                         <div class="extension-meta">
-                            <span class="risk-badge risk-${extension.riskLevel}">${riskLabel}</span>
+                            <span class="risk-badge risk-${extension.riskLevel}">${extension.riskLevel.toUpperCase()} RISK</span>
                             <span class="meta-item">v${escapeHtml(extension.version)}</span>
                             <span class="meta-item ${enabledClass}">${enabledStatus}</span>
                             <span class="meta-item">ID: ${escapeHtml(extension.id)}</span>
@@ -265,6 +251,6 @@ document.addEventListener('DOMContentLoaded', function() {
     function escapeHtml(text) {
         const div = document.createElement('div');
         div.textContent = text;
-        return div.innerHTML.replaceAll('"', '&quot;');
+        return div.innerHTML;
     }
 });

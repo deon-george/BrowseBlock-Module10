@@ -38,10 +38,6 @@
                     <span class="card-value" id="lowRiskCount">0</span>
                     <span class="card-label">Low Risk</span>
                 </div>
-                <div class="card">
-                    <span class="card-value" id="unratedCount">0</span>
-                    <span class="card-label">Unrated</span>
-                </div>
             </div>
         </div>
 
@@ -52,18 +48,17 @@
                 <option value="high">High Risk</option>
                 <option value="medium">Medium Risk</option>
                 <option value="low">Low Risk</option>
-                <option value="unrated">Unrated</option>
             </select>
         </div>
 
         <div class="extensions-list" id="extensionsList">
             <div class="empty-state">
-                <p>Click "Scan Installed Extensions" to analyze installed Firefox extensions</p>
+                <p>Click "Scan Installed Extensions" to analyze installed Chrome extensions</p>
             </div>
         </div>
 
         <footer>
-            <small>Uses Firefox's browser.management API</small>
+            <small>Uses chrome.management API | Subject to browser permissions and restrictions</small>
         </footer>
     </div>
     <script src="popup.js"></script>

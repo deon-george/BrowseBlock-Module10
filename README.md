@@ -1,11 +1,11 @@
 # Extension Abuse Analyzer
 
-A Firefox Manifest V3 extension that examines the permissions of installed extensions. It uses `browser.management` to discover extensions and classify their risk based on the permissions Firefox reports.
+A Chrome Extension that analyzes installed Chrome extensions for permission risks and potential abuse vectors. This tool leverages the `chrome.management` API to discover installed extensions and performs risk assessment based on requested permissions.
 
 ## Overview
 
 This extension provides:
-- **Stage 1:** Discovery of installed extensions that Firefox exposes (excluding themes and the analyzer itself)
+- **Stage 1:** Discovery and enumeration of all installed Chrome extensions (excluding themes and self)
 - **Stage 2:** Permission analysis and risk classification based on dangerous permission patterns
 
 ## Features
@@ -14,27 +14,26 @@ This extension provides:
 
 The analyzer evaluates extensions against known high-risk permissions and capability patterns:
 
-| Permission/Capability | Why it deserves review | Scoring weight |
+| Permission/Capability | Why it deserves review | Risk Level |
 |------------------------|------------------------|------------|
-| `tabs` | Can expose information about browser tabs and their URLs | 2 points |
-| `cookies` | Can access cookies for permitted domains | 2 points |
-| `webRequest` | Can observe certain network-request information, subject to API restrictions | 2 points |
-| `webRequestBlocking` | Can modify or block requests when paired with `webRequest` and the relevant host access | 2 points |
-| `scripting` | Can inject scripts into permitted pages | 2 points |
-| `management`, `nativeMessaging`, `privacy` | Can manage add-ons, communicate with a native application, or change browser privacy settings | 3 points each |
-| Broad host permissions (`<all_urls>`, `*://*/*`, etc.) | May allow access to data on many websites | 2 points per pattern |
-
-The combined score determines the rating. Scores of 0–2 are Low, 3–5 are Medium, and 6 or more are High.
+| `tabs` | Can expose information about browser tabs and their URLs | Medium |
+| `cookies` | Can access cookies for permitted domains | Medium |
+| `webRequest` | Can observe certain network-request information, subject to API restrictions | Medium |
+| `scripting` | Can inject scripts into permitted pages | Medium |
+| `debugger` | Grants powerful debugging access to browser targets | Very High |
+| Broad host permissions (`<all_urls>`, `*://*/*`, etc.) | May allow access to data on many websites | Medium |
+| Scripting + Broad host access | Dangerous combination enabling script injection across sites | High |
 
 ### Additional Risk Factors Detected
 
+- High-risk permissions: `debugger`, `management`, `system.memory`, `system.storage`, `system.cpu`, `privacy`, `enterprise`, `nativeMessaging`
 - Dangerous combinations (scripting with broad host access, webRequest with broad host access)
-- Extensions with missing permission details are marked **Unrated**
+- Extensions requesting debugger access are flagged as extremely high risk
 
 ### User Interface
 
 - Clean, intuitive popup interface
-- Risk summary dashboard (High, Medium, Low, and Unrated counts)
+- Risk summary dashboard (High/Medium/Low risk counts)
 - Filter by risk level
 - Detailed extension cards showing:
   - Extension name, version, ID, type
@@ -46,17 +45,17 @@ The combined score determines the rating. Scores of 0–2 are Low, 3–5 are Med
 
 ## Installation (Development)
 
-1. Clone or download this repository.
-2. In Firefox, open `about:debugging#/runtime/this-firefox`.
-3. Click **Load Temporary Add-on…** and select the repository's `manifest.json`.
-4. Open **Extension Abuse Analyzer** from the Firefox Extensions menu.
-
-The temporary add-on stays installed until Firefox restarts. Select **Reload** on the debugging page after editing the extension files.
+1. Clone or download this repository
+2. Open Chrome and navigate to `chrome://extensions/`
+3. Enable "Developer mode" (toggle in top right)
+4. Click "Load unpacked"
+5. Select the directory containing this extension
+6. The Extension Abuse Analyzer icon will appear in your browser toolbar
 
 ## Usage
 
 1. Click the Extension Abuse Analyzer icon in the toolbar
-2. Click **Scan Installed Extensions** to discover and analyze extensions available through Firefox's management API
+2. Click "Scan Installed Extensions" to discover and analyze all installed extensions
 3. Review the summary dashboard for overall risk distribution
 4. Use the risk filter to focus on high-risk extensions
 5. Examine individual extension cards for detailed permission breakdown and risk factors
@@ -67,9 +66,10 @@ The temporary add-on stays installed until Firefox restarts. Select **Reload** o
 - `popup.html` - Main UI
 - `popup.js` - Core logic for scanning and analysis
 - `styles.css` - Styling
-- `background.js` - Firefox background script
-- `icons/` - Extension icons
+- `background.js` - Service worker
+- `icons/` - Extension icons (placeholder files)
 - `README.md` - Documentation
+- `requirements.txt` - Dependencies (none, uses Chrome APIs)
 - `.gitignore` - Git ignore rules
 
 ## Important Notes
@@ -77,12 +77,14 @@ The temporary add-on stays installed until Firefox restarts. Select **Reload** o
 - This extension requires the `management` permission to read installed extension metadata
 - It excludes itself from analysis to avoid self-reporting
 - Themes are excluded from analysis as they don't pose the same permission risks
-- Analysis runs locally in Firefox. The analyzer does not send data to an external service.
-- Firefox's management API omits system add-ons and can omit permission details for disabled extensions.
+- Analysis is performed locally in the browser - no data is transmitted externally
+- Results depend on what Chrome's management API exposes and may be subject to browser restrictions
 
 ## Limitations
 
-- Risk scores reflect the permission metadata returned by Firefox. An extension's behavior and access granted only in specific contexts may differ from what the score suggests.
+- Cannot analyze extensions that are force-installed by policy in some enterprise environments
+- Cannot detect runtime behavior, only static permission declarations
+- Some extensions may have permissions that are context-dependent
 - The `management` API permission means this extension itself has elevated access (necessary for its function)
 
 ## Security Considerations
