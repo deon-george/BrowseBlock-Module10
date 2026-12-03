@@ -104,3 +104,6 @@ This is a security analysis tool. Be cautious when installing and using it. The 
 ## License
 
 Open source - feel free to modify and distribute.
+
+### Sentry verification
+The packaged ID-to-reason map is derived from toborrm9's MalExt Sentry detailed CSV (2026-10-27 snapshot, https://github.com/toborrm9/malicious_extension_sentry). See sentry/LICENSE.md for CC BY 4.0 attribution and terms. Updates require replacing the packaged snapshot. Every listed extension ID is subject to disabling, including policy violations and unknown removal reasons. The popup and dashboard also display permission analysis independently.

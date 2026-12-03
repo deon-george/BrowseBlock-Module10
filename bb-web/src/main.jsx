@@ -1,3 +1,4 @@
+import { scanWithSentry } from '../../sentry-scan.mjs';
 import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { analyzeExtension } from '../../risk-analysis.mjs';
@@ -56,6 +57,7 @@ function ExtensionDetails({ entry, scanVersion }) {
         {info.description && <p>{info.description}</p>}
       </div>
 
+      <section className="detail-section"><h3>Sentry ID check</h3><p>{entry.sentry}</p></section>
       <section className="risk-panel">
         <div className="risk-heading">
           <h3>Permission risk</h3>
@@ -92,9 +94,9 @@ function Dashboard() {
   async function refresh() {
     setScan(previous => ({ ...previous, loading: true, error: '' }));
     try {
-      const results = await management.getAll();
+      const results = await scanWithSentry();
       const analyzed = results
-        .map(info => ({ info, analysis: analyzeExtension(info) }))
+        .map(({ info, sentry }) => ({ info, sentry, analysis: analyzeExtension(info) }))
         .sort((a, b) => b.analysis.riskScore - a.analysis.riskScore || a.info.name.localeCompare(b.info.name));
       setEntries(analyzed);
       setScan({ loading: false, time: new Date() });

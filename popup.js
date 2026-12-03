@@ -1,3 +1,4 @@
+import { scanWithSentry } from './sentry-scan.mjs';
 import { analyzeExtension } from './risk-analysis.mjs';
 
 // Extension Abuse Analyzer - Popup Script
@@ -28,10 +29,11 @@ document.addEventListener('DOMContentLoaded', function() {
         
         try {
             // Stage 1: Retrieve all installed extensions
-            const extensions = await chrome.management.getAll();
+            const extensions = await scanWithSentry();
             
             // Filter out the analyzer itself and system apps
             allExtensions = extensions
+                .map(({ info, sentry }) => ({ ...info, sentry }))
                 .filter(ext => ext.id !== chrome.runtime.id)
                 .filter(ext => ext.type !== 'theme')
                 .map(analyzeExtension);
@@ -127,6 +129,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     </div>
                 </div>
                 ${extension.description ? `<div class="extension-desc">${escapeHtml(extension.description)}</div>` : ''}
+                <div class="extension-desc">Sentry ID check: ${escapeHtml(extension.sentry)}</div>
                 ${permissionsHtml}
                 ${riskFactorsHtml}
                 <div class="extension-details">

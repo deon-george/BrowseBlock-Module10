@@ -1,3 +1,4 @@
+importScripts('sentry-worker.js');
 // Extension Abuse Analyzer - Background Service Worker
 // Provides analysis utilities and handles extension lifecycle
 
