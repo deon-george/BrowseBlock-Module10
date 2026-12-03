@@ -45,12 +45,22 @@ The analyzer evaluates extensions against known high-risk permissions and capabi
 
 ## Installation (Development)
 
-1. Clone or download this repository
-2. Open Chrome and navigate to `chrome://extensions/`
-3. Enable "Developer mode" (toggle in top right)
-4. Click "Load unpacked"
-5. Select the directory containing this extension
-6. The Extension Abuse Analyzer icon will appear in your browser toolbar
+Run these commands from the repository root to build BB Web with React 18 and Vite:
+
+```sh
+npm --prefix bb-web ci
+npm --prefix bb-web run build
+```
+
+Open `chrome://extensions/`, enable **Developer mode**, and click **Load unpacked**. Select the repository root, which contains `manifest.json`. If the extension is already installed, use its **Reload** button.
+
+## BB Web
+
+Click **Open BB Web** in the extension popup. The dashboard opens in a Chrome tab owned by the extension and reads the current profile with `chrome.management.getAll()`. It displays every returned item, including disabled items, themes and the analyzer itself. Select an item to see its risk factors, Chrome permission warnings and complete metadata under **Full Chrome API response**.
+
+Use **Refresh scan** after changing an installed item. The popup and dashboard share the same scoring rules. A score measures permission exposure and cannot establish whether an item is malicious. The dashboard keeps the inventory in the current tab and requires no backend.
+
+Run the build again after editing the dashboard. The Vite dev server can open the UI shell, but live data requires launching the built page from the installed extension.
 
 ## Usage
 
@@ -64,19 +74,19 @@ The analyzer evaluates extensions against known high-risk permissions and capabi
 
 - `manifest.json` - Extension manifest (Manifest V3)
 - `popup.html` - Main UI
-- `popup.js` - Core logic for scanning and analysis
+- `popup.js` - Popup scan and dashboard link
+- `risk-analysis.mjs` - Shared permission scoring rules
+- `bb-web/` - React dashboard and Vite build
 - `styles.css` - Styling
 - `background.js` - Service worker
-- `icons/` - Extension icons (placeholder files)
+- `icons/` - Extension icons
 - `README.md` - Documentation
-- `requirements.txt` - Dependencies (none, uses Chrome APIs)
 - `.gitignore` - Git ignore rules
 
 ## Important Notes
 
 - This extension requires the `management` permission to read installed extension metadata
-- It excludes itself from analysis to avoid self-reporting
-- Themes are excluded from analysis as they don't pose the same permission risks
+- The popup excludes itself and themes from its results
 - Analysis is performed locally in the browser - no data is transmitted externally
 - Results depend on what Chrome's management API exposes and may be subject to browser restrictions
 

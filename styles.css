@@ -384,3 +384,8 @@ footer {
 .extensions-list::-webkit-scrollbar-thumb:hover {
     background: #555;
 }
+
+#openDashboard {
+    display: inline-block;
+    text-decoration: none;
+}
